@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>V20.5 인터랙티브 성경 공부: 에어-클린 마스터</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700&family=Nanum+Myeongjo:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            /* 역동적이고 영적인 깊이를 담은 딥 인디고(Deep Indigo) 테마 */
+            --primary: #4f46e5; 
+            --primary-light: #e0e7ff;
+            --primary-dark: #312e81;
+            --bg: #f1f5f9; 
+            --app-bg: #f8fafc; 
+        }
+        * { box-sizing: border-box; } 
+        
+        body { 
+            background-color: var(--bg); margin: 0; padding: 0; 
+            display: flex; justify-content: center; align-items: center; 
+            height: 100vh; height: 100dvh; 
+            font-family: 'Noto Sans KR', sans-serif; overflow: hidden;
+        }
+
+        /* 다이내믹 테마 클래스 */
+        .theme-text { color: var(--primary); }
+        .theme-text-dark { color: var(--primary-dark); }
+        .theme-bg-light { background-color: var(--primary-light); }
+        .theme-border { border-color: var(--primary); }
+
+        /* 앱 컨테이너 */
+        .app-container {
+            width: 100vw; height: 100vh; height: 100dvh;
+            background-color: var(--app-bg);
+            display: flex; overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+        .app-container::-webkit-scrollbar { display: none; }
+
+        @media (min-width: 768px) {
+            .app-container {
+                width: 450px; height: 90vh;
+                border-radius: 2.5rem;
+                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+                border: 10px solid #1e293b;
+            }
+        }
+
+        /* 구조 전면 개편: 플렉스 기반 스크롤 분리형 레이아웃 및 1단위 스냅 강제 제어 */
+        .slide-section {
+            flex: 0 0 100%; width: 100%; height: 100%;
+            scroll-snap-align: start;
+            scroll-snap-stop: always; /* 스와이프 시 무조건 한 섹션씩 멈추도록 강제 */
+            display: flex; flex-direction: column;
+            position: relative; overflow: hidden; 
+        }
+
+        .section-content {
+            flex: 1; 
+            overflow-y: auto; 
+            padding: 3rem 1.5rem 2rem 1.5rem;
+            display: flex; flex-direction: column;
+        }
+
+        /* 하단 네비게이션 */
+        .nav-footer {
+            flex-shrink: 0; 
+            padding: 1.2rem 1.5rem calc(1.2rem + env(safe-area-inset-bottom, 0px));
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(15px);
+            display: flex; justify-content: space-between; gap: 1rem;
+            border-top: 1px solid #e2e8f0; z-index: 40;
+        }
+
+        .btn-nav { padding: 0.9rem 1rem; border-radius: 1.2rem; font-weight: 700; font-size: 0.85rem; transition: 0.3s; flex: 1; text-align: center; cursor: pointer; }
+        .btn-next { background-color: var(--primary); color: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .btn-prev { background-color: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+
+        /* 오버레이 */
+        .overlay {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.9); z-index: 100; backdrop-filter: blur(10px);
+            justify-content: center; align-items: center; padding: 1.5rem;
+        }
+        .active-overlay { display: flex; animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .detail-card {
+            background: white; border-radius: 2.5rem; width: 100%; max-width: 450px; 
+            max-height: 85vh; overflow-y: auto; padding: 2.5rem; position: relative;
+        }
+
+        .myeongjo { font-family: 'Nanum Myeongjo', serif; }
+        .masking { background: #cbd5e1; color: transparent; border-radius: 4px; padding: 0 4px; transition: 0.3s; cursor: pointer; }
+        .masking.revealed { color: var(--primary); background: transparent; }
+
+        /* PDF 익스포트 */
+        @media print {
+            body, html { background: white; height: auto; display: block; overflow: visible; }
+            .app-container { width: 100%; height: auto; display: block; border: none; box-shadow: none; overflow: visible; }
+            .slide-section, .section-content { display: block; height: auto; overflow: visible; }
+            .slide-section { page-break-after: always; padding: 0; scroll-snap-align: none; }
+            .section-content { padding: 2rem; }
+            .nav-footer, .no-print { display: none !important; }
+            .overlay { display: block !important; position: static !important; background: white !important; padding: 0 !important; height: auto !important; }
+            .detail-card { box-shadow: none !important; border-bottom: 2px solid #eee; margin-bottom: 3rem; max-height: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app">
+        <section class="slide-section" id="sec0">
+            <div class="section-content bg-white flex flex-col justify-between text-center">
+                <div></div> <div class="my-auto flex flex-col items-center">
+                    <div class="inline-block px-4 py-1.5 rounded-full theme-bg-light theme-text text-[10px] font-black tracking-widest mb-6">
+                        은혜 주일 예배 | 2026년 5월 13일
+                    </div>
+                    <h1 class="text-3xl font-black text-slate-900 myeongjo leading-tight mb-4 tracking-tighter">기다리는 제자,<br>증언하는 교회</h1>
+                    <p class="theme-text font-bold text-sm mb-16 italic">사도행전 1장 3–11절</p>
+                    <div class="flex flex-col items-center gap-2 text-slate-300">
+                        <p class="text-[10px] font-bold uppercase tracking-widest">Swipe Left</p>
+                        <svg class="w-5 h-5 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+                    </div>
+                </div>
+                <div class="mt-auto pb-4">
+                    <p class="text-[10px] font-bold text-slate-400 tracking-widest uppercase">목회 AI 연구소 제공</p>
+                </div>
+            </div>
+            <div class="nav-footer">
+                <div></div>
+                <button onclick="scrollToSec(1)" class="btn-nav btn-next">학습 시작 →</button>
+            </div>
+        </section>
+
+        <section class="slide-section" id="sec1">
+            <div class="section-content bg-slate-50">
+                <h2 class="text-xl font-black theme-text-dark mb-8 border-l-4 theme-border pl-3">강해 주해</h2>
+                <div class="space-y-4">
+                    <div onclick="openCard('lect1')" class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm transition cursor-pointer" onmouseover="this.style.backgroundColor='var(--primary-light)'" onmouseout="this.style.backgroundColor='white'">
+                        <span class="theme-text font-black text-[9px] tracking-widest">사도행전 1장 3절</span>
+                        <h3 class="font-bold text-slate-800 text-lg mt-1">살아 계신 주님을 향한 시선</h3>
+                        <p class="text-slate-400 text-xs mt-2 italic">부활하신 예수님을 선명하게 바라보는 데서 교회의 기다림은 출발합니다.</p>
+                    </div>
+                    <div onclick="openCard('lect2')" class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm transition cursor-pointer" onmouseover="this.style.backgroundColor='var(--primary-light)'" onmouseout="this.style.backgroundColor='white'">
+                        <span class="theme-text font-black text-[9px] tracking-widest">사도행전 1장 4-8절</span>
+                        <h3 class="font-bold text-slate-800 text-lg mt-1">성령의 약속을 의지하는 기다림</h3>
+                        <p class="text-slate-400 text-xs mt-2 italic">교회의 사명은 오직 성령의 권능으로만 감당할 수 있습니다.</p>
+                    </div>
+                    <div onclick="openCard('lect3')" class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm transition cursor-pointer" onmouseover="this.style.backgroundColor='var(--primary-light)'" onmouseout="this.style.backgroundColor='white'">
+                        <span class="theme-text font-black text-[9px] tracking-widest">사도행전 1장 9-11절</span>
+                        <h3 class="font-bold text-slate-800 text-lg mt-1">재림을 향한 증인된 삶</h3>
+                        <p class="text-slate-400 text-xs mt-2 italic">재림의 소망은 현실 도피가 아니라 오늘을 증인으로 살게 하는 동력입니다.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-footer">
+                <button onclick="scrollToSec(0)" class="btn-nav btn-prev">홈으로</button>
+                <button onclick="scrollToSec(2)" class="btn-nav btn-next">원어 학습 →</button>
+            </div>
+        </section>
+
+        <section class="slide-section" id="sec2">
+            <div class="section-content bg-slate-900 text-white">
+                <h2 class="text-xl font-black theme-text-light mb-8 italic" style="color: var(--primary-light)">성서 어휘 (Lexicon)</h2>
+                <div class="space-y-8">
+                    <div class="group">
+                        <div class="text-2xl font-black text-white flex items-baseline gap-2">τεκμήριον <span class="theme-text text-xs font-mono tracking-tighter">#G5039</span></div>
+                        <div class="text-[10px] text-slate-500 uppercase tracking-widest mt-1">테크메리온 | sure sign, positive proof</div>
+                        <p class="text-slate-400 text-sm mt-3 leading-relaxed">성경 전체에서 오직 사도행전 1장 3절에만 쓰인 단어로, 논박할 수 없는 '확실한 증거'를 의미합니다. 예수님의 부활이 단순한 환상이나 주관적 체험이 아닌, 부인할 수 없는 절대적이고 역사적인 사실임을 강조합니다. 우리의 신앙은 이 반석 같은 증거 위에 세워져야 합니다.</p>
+                    </div>
+                    <div class="group">
+                        <div class="text-2xl font-black text-white flex items-baseline gap-2">δύναμις <span class="theme-text text-xs font-mono tracking-tighter">#G1411</span></div>
+                        <div class="text-[10px] text-slate-500 uppercase tracking-widest mt-1">뒤나미스 | power, might, strength</div>
+                        <p class="text-slate-400 text-sm mt-3 leading-relaxed">영어 단어 다이너마이트(dynamite)의 어원이 되는 단어로, 기적을 일으키는 폭발적인 하나님의 권능을 뜻합니다. 제자들이 스스로 길러내는 인간적 능력이 아니라, 위로부터 임하는 압도적인 힘을 말하며 이 권능이 임할 때 숨어있던 자들이 담대한 복음 전도자로 변화됩니다.</p>
+                    </div>
+                    <div class="group">
+                        <div class="text-2xl font-black text-white flex items-baseline gap-2">μάρτυς <span class="theme-text text-xs font-mono tracking-tighter">#G3144</span></div>
+                        <div class="text-[10px] text-slate-500 uppercase tracking-widest mt-1">마르튀스 | witness, martyr</div>
+                        <p class="text-slate-400 text-sm mt-3 leading-relaxed">법정에서 자신이 보고 들은 것을 목숨 걸고 진실하게 증언하는 사람을 뜻하며, 훗날 이 단어에서 '순교자(martyr)'라는 뜻이 파생되었습니다. 단순한 말쟁이가 아니라, 자신의 생명과 일상을 바쳐 예수 그리스도 부활의 진실성을 삶으로 증명해 내는 진정한 의미의 증인입니다.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-footer bg-slate-900 border-slate-800">
+                <button onclick="scrollToSec(1)" class="btn-nav btn-prev">← 강해</button>
+                <button onclick="scrollToSec(3)" class="btn-nav btn-next">QT 묵상 →</button>
+            </div>
+        </section>
+
+        <section class="slide-section" id="sec3">
+            <div class="section-content theme-bg-light">
+                <h2 class="text-xl font-black theme-text-dark mb-6">QT 질문</h2>
+                <div class="space-y-3">
+                    <div class="bg-white p-5 rounded-[2rem] border shadow-sm theme-border" style="border-width: 1px; border-color: var(--primary-light)">
+                        <span class="text-[10px] font-black theme-text uppercase tracking-widest">Q1. 회복의 자리</span>
+                        <p class="text-sm font-bold text-slate-800 mt-2">나의 신앙생활이 그저 익숙한 습관이나 종교적인 반복으로 전락하지는 않았습니까? 오늘 다시 부활의 주님을 선명하게 대면해야 할 삶의 자리는 어디입니까?</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-[2rem] border shadow-sm theme-border" style="border-width: 1px; border-color: var(--primary-light)">
+                        <span class="text-[10px] font-black theme-text uppercase tracking-widest">Q2. 하나님의 시간표</span>
+                        <p class="text-sm font-bold text-slate-800 mt-2">나는 여전히 "언제 이 문제가 해결됩니까?"라며 나의 조급한 시간표에 갇혀 있습니까? 응답이 더딘 상황 속에서도 내 계획을 내려놓고 주님의 때를 온전히 신뢰하고 있습니까?</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-[2rem] border shadow-sm theme-border" style="border-width: 1px; border-color: var(--primary-light)">
+                        <span class="text-[10px] font-black theme-text uppercase tracking-widest">Q3. 성령의 임재</span>
+                        <p class="text-sm font-bold text-slate-800 mt-2">내 힘과 지혜로만 버티려다 지쳐버린 사역이나 일상은 없습니까? 내가 오늘 직면한 한계 속에서 예수님의 증인으로 살아가기 위해 구해야 할 성령의 능력은 구체적으로 무엇입니까?</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-[2rem] border shadow-sm theme-border" style="border-width: 1px; border-color: var(--primary-light)">
+                        <span class="text-[10px] font-black theme-text uppercase tracking-widest">Q4. 삶의 증명</span>
+                        <p class="text-sm font-bold text-slate-800 mt-2">하늘만 바라보는 현실 도피나, 땅의 일에만 얽매인 세속적인 삶에 치우쳐 있지 않습니까? 나의 가정과 일터에서 주님이 살아 계심을 드러내는 '증인된 삶'은 오늘 어떤 모습이어야 합니까?</p>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-footer theme-bg-light" style="border-color: var(--primary-light)">
+                <button onclick="scrollToSec(2)" class="btn-nav btn-prev">← 어휘</button>
+                <button onclick="scrollToSec(4)" class="btn-nav btn-next">암송 & 저장 →</button>
+            </div>
+        </section>
+
+        <section class="slide-section" id="sec4">
+            <div class="section-content bg-white flex justify-center items-center text-center px-4">
+                <div class="w-full">
+                    <h2 class="text-xl font-black theme-text-dark mb-10 text-left">말씀 암송</h2>
+                    <p class="text-xl leading-relaxed font-bold text-slate-800 myeongjo border-y py-10">
+                        "오직 <span class="masking">성령</span>이 너희에게 임하시면 너희가 <span class="masking">권능</span>을 받고 예루살렘과 온 유대와 사마리아와 땅 끝까지 이르러 내 <span class="masking">증인</span>이 되리라 <span class="masking">하시니라</span>"
+                    </p>
+                    <p class="mt-8 text-[10px] text-slate-400 font-bold uppercase tracking-widest">Touch to Reveal Words</p>
+                </div>
+            </div>
+            <div class="nav-footer">
+                <button onclick="scrollToSec(3)" class="btn-nav btn-prev">← QT</button>
+                <button onclick="window.print()" class="btn-nav btn-next">전체 PDF 저장</button>
+            </div>
+        </section>
+    </div>
+
+    <div id="lect1" class="overlay" onclick="closeCard('lect1')">
+        <div class="detail-card" onclick="event.stopPropagation()">
+            <h3 class="text-2xl font-black text-slate-900 mb-6 myeongjo">살아 계신 주님을 향한 시선</h3>
+            <div class="text-slate-600 text-sm leading-relaxed space-y-4">
+                <p>사도행전 1장 3절은 예수님께서 고난을 받으신 후 확실한 증거로 자신이 살아 계심을 나타내셨다고 증언합니다. 교회의 시작은 제자들의 인간적인 결심이나 어떤 조직적인 체계에서 비롯된 것이 결코 아닙니다. 사도행전과 교회의 참된 출발점은 오직 '살아 계신 예수님' 한 분뿐임을 성경은 명확히 밝히고 있습니다. 우리의 신앙이 시간이 흐르며 굳어진 습관이나 형식으로 전락할 때 가장 먼저 잃어버리는 것이 바로 이 부활의 주님을 향한 생생한 시선입니다.</p>
+                <p>예수님은 모든 것이 완벽하게 준비된 자들이 아니라, 여전히 오해하고 부족함투성이였던 제자들에게 먼저 찾아오셔서 그들을 다시 세워주셨습니다. 이것이 바로 기독교가 말하는 참된 은혜입니다. 우리는 더 많은 종교적 활동이나 사역에 몰두하기 전에, 매일의 일상 한복판에서 살아 계신 주님을 인격적으로 대면하는 그 첫 자리로 돌아가야만 합니다. 우리의 신앙생활이 단지 껍데기만 남은 종교 활동인지, 아니면 매 순간 부활의 주님을 선명하게 바라보며 걷는 동행인지 스스로 뼈아프게 점검해야 합니다.</p>
+            </div>
+            <button onclick="closeCard('lect1')" class="mt-10 w-full py-4 text-white rounded-2xl font-bold" style="background-color: var(--primary-dark)">확인 완료</button>
+        </div>
+    </div>
+
+    <div id="lect2" class="overlay" onclick="closeCard('lect2')">
+        <div class="detail-card" onclick="event.stopPropagation()">
+            <h3 class="text-2xl font-black text-slate-900 mb-6 myeongjo">성령의 약속을 의지하는 기다림</h3>
+            <div class="text-slate-600 text-sm leading-relaxed space-y-4">
+                <p>예수님은 부활하신 후 제자들에게 곧바로 사역의 현장으로 뛰어나가라 명하지 않으시고, 대신 예루살렘을 떠나지 말고 아버지께서 약속하신 성령을 먼저 기다리라고 강력히 명령하셨습니다. 제자들은 아직도 "주께서 이스라엘 나라를 회복하심이 이때니이까?"라며 자신들만의 조급한 시간표와 육신적인 기대에 갇혀 있었습니다. 그러나 주님은 그런 그들에게 때와 시기는 오직 하나님의 주권에 맡기고, 지금 당장 필요한 것은 능력을 입는 것임을 가르쳐 주셨습니다. 교회의 사명은 결단코 인간의 노력이나 지혜, 결심 따위로 이룰 수 있는 성질의 것이 아닙니다.</p>
+                <p>성령은 단순히 예배의 열기를 억지로 끌어올리기 위한 분위기나 감정적 고조 상태가 아니라, 교회를 참된 증인으로 세우시는 하나님의 거룩하고 실재적인 임재입니다. 주님은 문제 해결의 결과나 시간표를 아는 것보다, 오늘 하루를 영적으로 승리하며 살아낼 수 있는 성령의 능력을 구하는 것이 먼저라고 말씀하십니다. 우리는 "하나님 언제입니까?"라고 따져 묻는 조급함을 내려놓고, 메마른 내 심령과 삶의 현장 한가운데 성령께서 충만히 임하시기를 간절히 부르짖고 엎드려야 합니다.</p>
+            </div>
+            <button onclick="closeCard('lect2')" class="mt-10 w-full py-4 text-white rounded-2xl font-bold" style="background-color: var(--primary-dark)">확인 완료</button>
+        </div>
+    </div>
+
+    <div id="lect3" class="overlay" onclick="closeCard('lect3')">
+        <div class="detail-card" onclick="event.stopPropagation()">
+            <h3 class="text-2xl font-black text-slate-900 mb-6 myeongjo">재림을 향한 증인된 삶</h3>
+            <div class="text-slate-600 text-sm leading-relaxed space-y-4">
+                <p>예수님께서 하늘로 올려지실 때, 멍하니 하늘만 쳐다보고 있던 제자들을 향해 천사들은 "어찌하여 서서 하늘을 쳐다보느냐"라며 그들의 시선을 다시 삶의 현실로 날카롭게 교정해 줍니다. "본 그대로 오시리라"는 천사들의 선포는 단순히 주님이 미래에 다시 오실 것이라는 지식적 정보의 전달이 결코 아닙니다. 이는 다시 오실 주님을 소망하되, 그 종말론적 신앙이 현실의 책임을 도피하는 수단이 되어서는 안 되며 오히려 오늘의 사명에 충실하게 만드는 강력한 동력이 되어야 함을 의미합니다. 성령의 오심에 대한 기다림이 제자를 사역의 자리로 나아가게 하는 '시작'이었다면, 재림에 대한 기다림은 제자가 고난 속에서도 포기하지 않고 끝까지 '견디게' 하는 절대적 소망입니다.</p>
+                <p>신앙이 병들면 우리는 땅의 세속적인 일에만 얽매이거나, 반대로 하늘만 바라보는 척하며 나에게 주어진 오늘 하루의 거룩한 사명을 핑계 삼아 외면하기 쉽습니다. 진정한 제자의 삶은 하늘과 땅 사이 그 어디쯤 멈춰있는 것이 아니라, 다시 오실 주님을 눈물로 바라보며 성령의 능력을 덧입어 지금 내가 서 있는 가정과 일터에서 예수의 살아 계심을 몸소 증명해 내는 치열한 영적 전투입니다. 우리는 내 삶의 엔진을 헛된 세상의 욕심이 아니라 오직 하나님께로 맞추고, 살아 숨 쉬는 모든 순간 예수 그리스도를 드러내는 순교적 증인으로 살아가도록 부름받은 자들입니다.</p>
+            </div>
+            <button onclick="closeCard('lect3')" class="mt-10 w-full py-4 text-white rounded-2xl font-bold" style="background-color: var(--primary-dark)">확인 완료</button>
+        </div>
+    </div>
+
+    <script>
+        function scrollToSec(idx) {
+            const container = document.getElementById('app');
+            const target = document.getElementById('sec' + idx);
+            if(target) { container.scrollTo({ left: target.offsetLeft, behavior: 'smooth' }); }
+        }
+        function openCard(id) { document.getElementById(id).classList.add('active-overlay'); }
+        function closeCard(id) { document.getElementById(id).classList.remove('active-overlay'); }
+        document.querySelectorAll('.masking').forEach(el => {
+            el.addEventListener('click', () => el.classList.toggle('revealed'));
+        });
+    </script>
+</body>
+</html>
